@@ -1,0 +1,1242 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sistema de Caja — Control Familiar</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap');
+
+  :root {
+    --ink:      #1a1a2e;
+    --ink-soft: #3d3d5c;
+    --mist:     #f0eff8;
+    --fog:      #e4e2f5;
+    --white:    #ffffff;
+    --gold:     #c8922a;
+    --gold-lt:  #f5e6c8;
+    --teal:     #1a7f74;
+    --teal-lt:  #d0f0ec;
+    --red:      #b94040;
+    --red-lt:   #fce8e8;
+    --border:   #d6d4ea;
+    --shadow:   0 2px 16px rgba(26,26,46,.08);
+    --radius:   12px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--mist);
+    color: var(--ink);
+    min-height: 100vh;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  /* ── Header ── */
+  .app-header {
+    background: var(--ink);
+    color: var(--white);
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 60px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .app-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 20px;
+    letter-spacing: .01em;
+  }
+  .app-title span { color: var(--gold); font-style: italic; }
+
+  /* ── Tabs ── */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    background: var(--fog);
+    border-radius: 100px;
+    padding: 4px;
+  }
+  .tab-btn {
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    border: none;
+    background: transparent;
+    color: var(--ink-soft);
+    padding: 6px 16px;
+    border-radius: 100px;
+    cursor: pointer;
+    transition: all .2s;
+    white-space: nowrap;
+  }
+  .tab-btn.active {
+    background: var(--ink);
+    color: var(--white);
+  }
+
+  /* ── Layout ── */
+  .content { padding: 24px; max-width: 1100px; margin: 0 auto; }
+
+  .module { display: none; }
+  .module.active { display: block; }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--white);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 20px 24px;
+    margin-bottom: 20px;
+  }
+  .card-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 17px;
+    margin-bottom: 16px;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-title .icon { font-size: 18px; }
+
+  /* ── Summary strip ── */
+  .summary-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+  .summary-box {
+    background: var(--white);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    box-shadow: var(--shadow);
+  }
+  .summary-box .label {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    color: var(--ink-soft);
+    margin-bottom: 6px;
+  }
+  .summary-box .amount {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .summary-box.green .amount { color: var(--teal); }
+  .summary-box.red   .amount { color: var(--red); }
+  .summary-box.gold  .amount { color: var(--gold); }
+
+  /* ── Form row ── */
+  .form-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 10px;
+    align-items: end;
+  }
+  .form-group label {
+    display: block;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: var(--ink-soft);
+    margin-bottom: 5px;
+  }
+  .form-group input,
+  .form-group select,
+  .form-group textarea {
+    width: 100%;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 11px;
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    color: var(--ink);
+    background: var(--white);
+    outline: none;
+    transition: border-color .15s;
+  }
+  .form-group input:focus,
+  .form-group select:focus,
+  .form-group textarea:focus { border-color: var(--ink); }
+
+  /* ── Buttons ── */
+  .btn {
+    font-family: 'Inter', sans-serif;
+    font-weight: 600;
+    font-size: 13px;
+    padding: 9px 18px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all .15s;
+    white-space: nowrap;
+  }
+  .btn-primary { background: var(--ink); color: var(--white); }
+  .btn-primary:hover { opacity: .85; }
+  .btn-teal    { background: var(--teal); color: var(--white); }
+  .btn-teal:hover { opacity: .85; }
+  .btn-gold    { background: var(--gold); color: var(--white); }
+  .btn-gold:hover { opacity: .85; }
+  .btn-danger  { background: var(--red); color: var(--white); }
+  .btn-danger:hover { opacity: .85; }
+  .btn-ghost   { background: var(--fog); color: var(--ink-soft); }
+  .btn-ghost:hover { background: var(--border); }
+  .btn-sm { padding: 5px 12px; font-size: 12px; border-radius: 6px; }
+
+  /* ── Table ── */
+  .tbl-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  thead th {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .07em;
+    color: var(--ink-soft);
+    padding: 8px 12px;
+    text-align: left;
+    border-bottom: 2px solid var(--border);
+    background: var(--mist);
+  }
+  tbody tr { border-bottom: 1px solid var(--fog); }
+  tbody tr:hover { background: var(--mist); }
+  tbody td { padding: 9px 12px; font-size: 13px; }
+  .mono { font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+  .badge {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 100px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .badge-green { background: var(--teal-lt); color: var(--teal); }
+  .badge-red   { background: var(--red-lt);  color: var(--red); }
+  .badge-gold  { background: var(--gold-lt); color: var(--gold); }
+  .badge-gray  { background: var(--fog);     color: var(--ink-soft); }
+
+  /* ── Divider ── */
+  .divider { border: none; border-top: 1.5px solid var(--fog); margin: 18px 0; }
+
+  /* ── Modal ── */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(26,26,46,.45);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--white);
+    border-radius: var(--radius);
+    box-shadow: 0 8px 40px rgba(26,26,46,.22);
+    padding: 28px;
+    width: 100%;
+    max-width: 480px;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+  }
+  .modal-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 20px;
+  }
+  .close-btn {
+    background: none;
+    border: none;
+    font-size: 22px;
+    cursor: pointer;
+    color: var(--ink-soft);
+    line-height: 1;
+  }
+
+  /* ── Section header ── */
+  .section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  /* ── Filter row ── */
+  .filter-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+    align-items: center;
+  }
+  .filter-row select,
+  .filter-row input {
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    background: var(--white);
+    color: var(--ink);
+    outline: none;
+  }
+
+  /* ── Estado de cuenta ── */
+  .estado-box {
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .estado-header {
+    background: var(--ink);
+    color: var(--white);
+    padding: 14px 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .estado-header .name { font-family: 'DM Serif Display', serif; font-size: 18px; }
+  .estado-body { padding: 16px 18px; }
+  .estado-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--fog);
+    font-size: 13px;
+  }
+  .estado-row:last-child { border-bottom: none; }
+  .estado-row .key { color: var(--ink-soft); }
+  .estado-row .val { font-weight: 600; font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+
+  /* ── Responsive ── */
+  @media (max-width: 600px) {
+    .content { padding: 14px; }
+    .app-header { padding: 0 14px; }
+    .app-title { font-size: 16px; }
+    .tab-btn { padding: 6px 10px; font-size: 12px; }
+    .summary-strip { grid-template-columns: 1fr 1fr; }
+    .form-row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div id="loading-bar" style="display:none;position:fixed;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--teal),var(--gold));z-index:9999"></div>
+
+<!-- ══ HEADER ══ -->
+<header class="app-header">
+  <div class="app-title">Caja <span>Familiar</span></div>
+  <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+    <span id="conn-status" style="font-size:11px;font-weight:600;color:var(--ink-soft)">⚪ Cargando...</span>
+    <button class="btn btn-ghost btn-sm" onclick="abrirConfigURL()" style="font-size:11px;padding:5px 10px">⚙ Sheets</button>
+    <nav class="tabs">
+      <button class="tab-btn active" onclick="switchModule('caja')">💰 Efectivo</button>
+      <button class="tab-btn" onclick="switchModule('ahorro')">🏦 Ahorro</button>
+    </nav>
+  </div>
+</header>
+
+<!-- ══════════════════════════════════ -->
+<!--  MÓDULO 1 · CONTROL DE EFECTIVO   -->
+<!-- ══════════════════════════════════ -->
+<main class="content">
+
+<section id="mod-caja" class="module active">
+
+  <!-- Resumen -->
+  <div class="summary-strip" id="caja-summary">
+    <div class="summary-box green">
+      <div class="label">Ingresos del mes</div>
+      <div class="amount" id="caja-ing">$0.00</div>
+    </div>
+    <div class="summary-box red">
+      <div class="label">Egresos del mes</div>
+      <div class="amount" id="caja-egr">$0.00</div>
+    </div>
+    <div class="summary-box gold">
+      <div class="label">Saldo disponible</div>
+      <div class="amount" id="caja-saldo">$0.00</div>
+    </div>
+    <div class="summary-box">
+      <div class="label">Movimientos</div>
+      <div class="amount" id="caja-mov">0</div>
+    </div>
+  </div>
+
+  <!-- Nuevo movimiento -->
+  <div class="card">
+    <div class="card-title"><span class="icon">➕</span> Registrar movimiento</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Fecha</label>
+        <input type="date" id="caja-fecha">
+      </div>
+      <div class="form-group">
+        <label>Tipo</label>
+        <select id="caja-tipo">
+          <option value="ingreso">Ingreso</option>
+          <option value="egreso">Egreso</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Categoría</label>
+        <select id="caja-cat">
+          <option value="Ventas">Ventas</option>
+          <option value="Servicios">Servicios</option>
+          <option value="Préstamo recibido">Préstamo recibido</option>
+          <option value="Gastos de oficina">Gastos de oficina</option>
+          <option value="Compras">Compras</option>
+          <option value="Transporte">Transporte</option>
+          <option value="Nómina">Nómina</option>
+          <option value="Servicios básicos">Servicios básicos</option>
+          <option value="Préstamo otorgado">Préstamo otorgado</option>
+          <option value="Otro">Otro</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Importe ($)</label>
+        <input type="number" id="caja-importe" placeholder="0.00" min="0" step="0.01">
+      </div>
+      <div class="form-group">
+        <label>Concepto</label>
+        <input type="text" id="caja-concepto" placeholder="Descripción">
+      </div>
+      <div class="form-group" style="align-self:end">
+        <button class="btn btn-primary" onclick="agregarMovCaja()">Agregar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Listado -->
+  <div class="card">
+    <div class="section-header">
+      <div class="card-title" style="margin:0"><span class="icon">📋</span> Movimientos</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-ghost btn-sm" onclick="exportarCajaExcel()">⬇ Excel</button>
+        <button class="btn btn-danger btn-sm" onclick="if(confirm('¿Borrar todos los movimientos? Esta acción es irreversible.')){cajaMov=[];renderCaja();}">Limpiar</button>
+      </div>
+    </div>
+    <div class="filter-row">
+      <select id="caja-f-tipo" onchange="renderCaja()">
+        <option value="">Todos</option>
+        <option value="ingreso">Ingresos</option>
+        <option value="egreso">Egresos</option>
+      </select>
+      <select id="caja-f-cat" onchange="renderCaja()">
+        <option value="">Todas las categorías</option>
+      </select>
+      <input type="month" id="caja-f-mes" onchange="renderCaja()">
+      <button class="btn btn-ghost btn-sm" onclick="limpiarFiltrosCaja()">Quitar filtros</button>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Fecha</th>
+            <th>Tipo</th>
+            <th>Categoría</th>
+            <th>Concepto</th>
+            <th style="text-align:right">Importe</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="caja-tbody"></tbody>
+      </table>
+    </div>
+    <p id="caja-empty" style="text-align:center;color:var(--ink-soft);padding:24px 0;display:none">Sin movimientos registrados aún.</p>
+  </div>
+
+</section>
+
+<!-- ══════════════════════════════════ -->
+<!--  MÓDULO 2 · CAJA DE AHORRO        -->
+<!-- ══════════════════════════════════ -->
+<section id="mod-ahorro" class="module">
+
+  <!-- Resumen -->
+  <div class="summary-strip">
+    <div class="summary-box green">
+      <div class="label">Total ahorrado</div>
+      <div class="amount" id="ah-total-aho">$0.00</div>
+    </div>
+    <div class="summary-box gold">
+      <div class="label">Préstamos activos</div>
+      <div class="amount" id="ah-total-pre">$0.00</div>
+    </div>
+    <div class="summary-box">
+      <div class="label">Socios</div>
+      <div class="amount" id="ah-num-socios">0</div>
+    </div>
+    <div class="summary-box red">
+      <div class="label">Por cobrar (capital)</div>
+      <div class="amount" id="ah-por-cobrar">$0.00</div>
+    </div>
+  </div>
+
+  <!-- SOCIOS -->
+  <div class="card">
+    <div class="section-header">
+      <div class="card-title" style="margin:0"><span class="icon">👥</span> Socios</div>
+      <button class="btn btn-primary btn-sm" onclick="openModal('modal-socio')">+ Nuevo socio</button>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Nombre</th>
+            <th style="text-align:right">Aportaciones</th>
+            <th style="text-align:right">Préstamos</th>
+            <th style="text-align:right">Saldo</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="socios-tbody"></tbody>
+      </table>
+    </div>
+    <p id="socios-empty" style="text-align:center;color:var(--ink-soft);padding:24px 0;display:none">Agrega tu primer socio.</p>
+  </div>
+
+  <!-- APORTACIONES -->
+  <div class="card">
+    <div class="section-header">
+      <div class="card-title" style="margin:0"><span class="icon">💵</span> Registrar aportación</div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Socio</label>
+        <select id="apo-socio"></select>
+      </div>
+      <div class="form-group">
+        <label>Fecha</label>
+        <input type="date" id="apo-fecha">
+      </div>
+      <div class="form-group">
+        <label>Importe ($)</label>
+        <input type="number" id="apo-importe" placeholder="0.00" min="0" step="0.01">
+      </div>
+      <div class="form-group">
+        <label>Nota</label>
+        <input type="text" id="apo-nota" placeholder="Ej. Semana 23">
+      </div>
+      <div class="form-group" style="align-self:end">
+        <button class="btn btn-teal" onclick="registrarAportacion()">Registrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PRÉSTAMOS -->
+  <div class="card">
+    <div class="section-header">
+      <div class="card-title" style="margin:0"><span class="icon">🤝</span> Nuevo préstamo</div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Socio</label>
+        <select id="pre-socio"></select>
+      </div>
+      <div class="form-group">
+        <label>Fecha</label>
+        <input type="date" id="pre-fecha">
+      </div>
+      <div class="form-group">
+        <label>Capital ($)</label>
+        <input type="number" id="pre-capital" placeholder="0.00" min="0" step="0.01">
+      </div>
+      <div class="form-group">
+        <label>Interés mensual %</label>
+        <input type="number" id="pre-interes" placeholder="5" min="0" step="0.1" value="5">
+      </div>
+      <div class="form-group">
+        <label>Plazo (meses)</label>
+        <input type="number" id="pre-plazo" placeholder="6" min="1" value="6">
+      </div>
+      <div class="form-group" style="align-self:end">
+        <button class="btn btn-gold" onclick="registrarPrestamo()">Otorgar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TABLA PRÉSTAMOS -->
+  <div class="card">
+    <div class="section-header">
+      <div class="card-title" style="margin:0"><span class="icon">📄</span> Préstamos activos</div>
+      <button class="btn btn-ghost btn-sm" onclick="exportarAhorroExcel()">⬇ Excel</button>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Socio</th>
+            <th>Fecha</th>
+            <th style="text-align:right">Capital</th>
+            <th style="text-align:right">Interés %</th>
+            <th style="text-align:right">Plazo</th>
+            <th style="text-align:right">Pago mensual</th>
+            <th style="text-align:right">Pagado</th>
+            <th style="text-align:right">Pendiente</th>
+            <th>Estado</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="prestamos-tbody"></tbody>
+      </table>
+    </div>
+    <p id="prestamos-empty" style="text-align:center;color:var(--ink-soft);padding:24px 0;display:none">Sin préstamos registrados.</p>
+  </div>
+
+  <!-- ESTADO DE CUENTA -->
+  <div class="card">
+    <div class="section-header">
+      <div class="card-title" style="margin:0"><span class="icon">📊</span> Estado de cuenta</div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <select id="estado-socio" onchange="renderEstado()">
+          <option value="">— Selecciona socio —</option>
+        </select>
+      </div>
+    </div>
+    <div id="estado-content"></div>
+  </div>
+
+</section>
+</main>
+
+<!-- ══ MODAL: NUEVO SOCIO ══ -->
+<div class="modal-overlay" id="modal-socio">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Nuevo socio</div>
+      <button class="close-btn" onclick="closeModal('modal-socio')">×</button>
+    </div>
+    <div class="form-row" style="grid-template-columns:1fr">
+      <div class="form-group">
+        <label>Nombre completo</label>
+        <input type="text" id="socio-nombre" placeholder="Nombre del socio">
+      </div>
+      <div class="form-group">
+        <label>Teléfono (opcional)</label>
+        <input type="text" id="socio-tel" placeholder="55 1234 5678">
+      </div>
+      <div class="form-group">
+        <label>Nota</label>
+        <input type="text" id="socio-nota" placeholder="Ej. Hermano, empleado...">
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:20px;justify-content:flex-end">
+      <button class="btn btn-ghost" onclick="closeModal('modal-socio')">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarSocio()">Guardar socio</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL: REGISTRAR PAGO PRÉSTAMO ══ -->
+<div class="modal-overlay" id="modal-pago">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Registrar pago</div>
+      <button class="close-btn" onclick="closeModal('modal-pago')">×</button>
+    </div>
+    <div id="pago-info" style="background:var(--mist);border-radius:8px;padding:12px 14px;margin-bottom:16px;font-size:13px"></div>
+    <div class="form-row" style="grid-template-columns:1fr 1fr">
+      <div class="form-group">
+        <label>Fecha pago</label>
+        <input type="date" id="pago-fecha">
+      </div>
+      <div class="form-group">
+        <label>Importe pagado ($)</label>
+        <input type="number" id="pago-importe" placeholder="0.00" min="0" step="0.01">
+      </div>
+    </div>
+    <div class="form-group" style="margin-top:10px">
+      <label>Nota</label>
+      <input type="text" id="pago-nota" placeholder="Opcional">
+    </div>
+    <div style="display:flex;gap:10px;margin-top:20px;justify-content:flex-end">
+      <button class="btn btn-ghost" onclick="closeModal('modal-pago')">Cancelar</button>
+      <button class="btn btn-gold" onclick="guardarPago()">Registrar pago</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════
+//  CONFIGURACIÓN — PEGA TU URL AQUÍ
+// ══════════════════════════════════════════
+// Después de configurar el Apps Script en Google Sheets,
+// pega la URL de implementación entre las comillas:
+let SHEETS_URL = localStorage.getItem('sheetsUrl') || '';
+
+// ══════════════════════════════════════════
+//  ESTADO GLOBAL
+// ══════════════════════════════════════════
+let cajaMov      = [];
+let socios       = [];
+let aportaciones = [];
+let prestamos    = [];
+let pagosPre     = [];
+let pagoTarget   = null;
+let _cargando    = false;
+
+// ══════════════════════════════════════════
+//  CONEXIÓN CON GOOGLE SHEETS
+// ══════════════════════════════════════════
+async function api(body) {
+  if (!SHEETS_URL) return null;
+  try {
+    const r = await fetch(SHEETS_URL, {
+      method: 'POST',
+      body: JSON.stringify(body)
+    });
+    return await r.json();
+  } catch(e) {
+    console.error('Error API:', e);
+    return null;
+  }
+}
+
+async function cargarDatos() {
+  if (!SHEETS_URL) {
+    // Sin URL configurada: usar localStorage como respaldo
+    cajaMov      = JSON.parse(localStorage.getItem('cajaMov')      || '[]');
+    socios       = JSON.parse(localStorage.getItem('socios')       || '[]');
+    aportaciones = JSON.parse(localStorage.getItem('aportaciones') || '[]');
+    prestamos    = JSON.parse(localStorage.getItem('prestamos')    || '[]');
+    pagosPre     = JSON.parse(localStorage.getItem('pagosPre')     || '[]');
+    return;
+  }
+  mostrarCargando(true);
+  const datos = await api({ accion: 'leerTodo' });
+  mostrarCargando(false);
+  if (!datos) { alert('No se pudo conectar con Google Sheets. Revisa la URL.'); return; }
+  cajaMov      = (datos.cajaMov      || []).map(parsear);
+  socios       = datos.socios       || [];
+  aportaciones = (datos.aportaciones || []).map(parsear);
+  prestamos    = (datos.prestamos    || []).map(parsear);
+  pagosPre     = (datos.pagosPre     || []).map(parsear);
+}
+
+function parsear(obj) {
+  // Convertir strings numéricos a número
+  ['importe','capital','interes','plazo','pagoMensual'].forEach(k => {
+    if (obj[k] !== undefined && obj[k] !== '') obj[k] = parseFloat(obj[k]) || 0;
+  });
+  return obj;
+}
+
+async function save(hoja, datos) {
+  if (!SHEETS_URL) {
+    // Guardar en localStorage como respaldo
+    localStorage.setItem('cajaMov',      JSON.stringify(cajaMov));
+    localStorage.setItem('socios',       JSON.stringify(socios));
+    localStorage.setItem('aportaciones', JSON.stringify(aportaciones));
+    localStorage.setItem('prestamos',    JSON.stringify(prestamos));
+    localStorage.setItem('pagosPre',     JSON.stringify(pagosPre));
+    return;
+  }
+  await api({ accion: 'agregar', hoja, datos });
+}
+
+async function eliminar(hoja, id) {
+  if (!SHEETS_URL) {
+    localStorage.setItem('cajaMov',      JSON.stringify(cajaMov));
+    localStorage.setItem('socios',       JSON.stringify(socios));
+    localStorage.setItem('aportaciones', JSON.stringify(aportaciones));
+    localStorage.setItem('prestamos',    JSON.stringify(prestamos));
+    localStorage.setItem('pagosPre',     JSON.stringify(pagosPre));
+    return;
+  }
+  await api({ accion: 'eliminar', hoja, id });
+}
+
+function mostrarCargando(val) {
+  document.getElementById('loading-bar').style.display = val ? 'block' : 'none';
+}
+
+// ══════════════════════════════════════════
+//  CONFIGURAR URL
+// ══════════════════════════════════════════
+function abrirConfigURL() {
+  document.getElementById('conn-status-modal').textContent =
+    document.getElementById('conn-status').textContent;
+  openModal('modal-config');
+}
+
+function guardarURL() {
+  const url = document.getElementById('config-url').value.trim();
+  if (!url) { alert('Pega la URL del Apps Script.'); return; }
+  SHEETS_URL = url;
+  localStorage.setItem('sheetsUrl', url);
+  closeModal('modal-config');
+  init();
+}
+
+function limpiarURL() {
+  if (!confirm('¿Desconectar de Google Sheets? Los datos locales se mantendrán.')) return;
+  SHEETS_URL = '';
+  localStorage.removeItem('sheetsUrl');
+  document.getElementById('config-url').value = '';
+  document.getElementById('conn-status').textContent = '⚪ Sin conectar';
+  document.getElementById('conn-status').style.color = 'var(--ink-soft)';
+}
+
+// ══════════════════════════════════════════
+//  UTILS
+// ══════════════════════════════════════════
+const fmt = n => '$' + Number(n||0).toLocaleString('es-MX', {minimumFractionDigits:2, maximumFractionDigits:2});
+const uid = () => Math.random().toString(36).slice(2,10);
+const today = () => new Date().toISOString().slice(0,10);
+
+function switchModule(mod) {
+  document.querySelectorAll('.module').forEach(m => m.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('mod-' + mod).classList.add('active');
+  event.currentTarget.classList.add('active');
+}
+
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+// ══════════════════════════════════════════
+//  MÓDULO CAJA — EFECTIVO
+// ══════════════════════════════════════════
+
+document.getElementById('caja-fecha').value = today();
+
+async function agregarMovCaja() {
+  const fecha    = document.getElementById('caja-fecha').value;
+  const tipo     = document.getElementById('caja-tipo').value;
+  const cat      = document.getElementById('caja-cat').value;
+  const importe  = parseFloat(document.getElementById('caja-importe').value);
+  const concepto = document.getElementById('caja-concepto').value.trim();
+  if (!fecha || !importe || importe <= 0) { alert('Completa fecha e importe válido.'); return; }
+  const mov = { id: uid(), fecha, tipo, cat, concepto, importe };
+  cajaMov.push(mov);
+  mostrarCargando(true);
+  await save('cajaMov', mov);
+  mostrarCargando(false);
+  document.getElementById('caja-importe').value = '';
+  document.getElementById('caja-concepto').value = '';
+  renderCaja();
+}
+
+function renderCaja() {
+  const fTipo = document.getElementById('caja-f-tipo').value;
+  const fCat  = document.getElementById('caja-f-cat').value;
+  const fMes  = document.getElementById('caja-f-mes').value;
+
+  // Populate cat filter
+  const cats = [...new Set(cajaMov.map(m => m.cat))].sort();
+  const catSel = document.getElementById('caja-f-cat');
+  const prevCat = catSel.value;
+  catSel.innerHTML = '<option value="">Todas las categorías</option>';
+  cats.forEach(c => {
+    const o = document.createElement('option');
+    o.value = c; o.textContent = c;
+    if (c === prevCat) o.selected = true;
+    catSel.appendChild(o);
+  });
+
+  let datos = [...cajaMov].sort((a,b) => b.fecha.localeCompare(a.fecha));
+  if (fTipo) datos = datos.filter(m => m.tipo === fTipo);
+  if (fCat)  datos = datos.filter(m => m.cat  === fCat);
+  if (fMes)  datos = datos.filter(m => m.fecha.slice(0,7) === fMes);
+
+  const tbody = document.getElementById('caja-tbody');
+  const empty = document.getElementById('caja-empty');
+  tbody.innerHTML = '';
+  empty.style.display = datos.length ? 'none' : 'block';
+
+  datos.forEach(m => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${m.fecha}</td>
+      <td><span class="badge ${m.tipo==='ingreso'?'badge-green':'badge-red'}">${m.tipo}</span></td>
+      <td>${m.cat}</td>
+      <td>${m.concepto||'—'}</td>
+      <td class="mono" style="text-align:right;color:${m.tipo==='ingreso'?'var(--teal)':'var(--red)'}">${fmt(m.importe)}</td>
+      <td><button class="btn btn-ghost btn-sm" onclick="eliminarMovCaja('${m.id}')">✕</button></td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  // Summary (mes actual o filtrado)
+  const mesRef = fMes || today().slice(0,7);
+  const delMes = cajaMov.filter(m => m.fecha.slice(0,7) === mesRef);
+  const ing  = delMes.filter(m=>m.tipo==='ingreso').reduce((s,m)=>s+m.importe,0);
+  const egr  = delMes.filter(m=>m.tipo==='egreso' ).reduce((s,m)=>s+m.importe,0);
+  const saldo= cajaMov.filter(m=>m.tipo==='ingreso').reduce((s,m)=>s+m.importe,0)
+             - cajaMov.filter(m=>m.tipo==='egreso' ).reduce((s,m)=>s+m.importe,0);
+
+  document.getElementById('caja-ing').textContent   = fmt(ing);
+  document.getElementById('caja-egr').textContent   = fmt(egr);
+  document.getElementById('caja-saldo').textContent  = fmt(saldo);
+  document.getElementById('caja-mov').textContent    = cajaMov.length;
+}
+
+async function eliminarMovCaja(id) {
+  if (!confirm('¿Eliminar este movimiento?')) return;
+  cajaMov = cajaMov.filter(m => m.id !== id);
+  mostrarCargando(true);
+  await eliminar('cajaMov', id);
+  mostrarCargando(false);
+  renderCaja();
+}
+
+function limpiarFiltrosCaja() {
+  document.getElementById('caja-f-tipo').value = '';
+  document.getElementById('caja-f-cat').value  = '';
+  document.getElementById('caja-f-mes').value  = '';
+  renderCaja();
+}
+
+// ══════════════════════════════════════════
+//  MÓDULO AHORRO
+// ══════════════════════════════════════════
+
+document.getElementById('apo-fecha').value = today();
+document.getElementById('pre-fecha').value = today();
+
+async function guardarSocio() {
+  const nombre = document.getElementById('socio-nombre').value.trim();
+  if (!nombre) { alert('Escribe el nombre.'); return; }
+  const s = { id: uid(), nombre, tel: document.getElementById('socio-tel').value.trim(), nota: document.getElementById('socio-nota').value.trim() };
+  socios.push(s);
+  mostrarCargando(true);
+  await save('socios', s);
+  mostrarCargando(false);
+  document.getElementById('socio-nombre').value = '';
+  document.getElementById('socio-tel').value = '';
+  document.getElementById('socio-nota').value = '';
+  closeModal('modal-socio');
+  renderAhorro();
+}
+
+async function registrarAportacion() {
+  const socioId = document.getElementById('apo-socio').value;
+  const fecha   = document.getElementById('apo-fecha').value;
+  const importe = parseFloat(document.getElementById('apo-importe').value);
+  const nota    = document.getElementById('apo-nota').value.trim();
+  if (!socioId || !fecha || !importe || importe <= 0) { alert('Completa todos los campos.'); return; }
+  const apo = { id: uid(), socioId, fecha, importe, nota };
+  aportaciones.push(apo);
+  mostrarCargando(true);
+  await save('aportaciones', apo);
+  mostrarCargando(false);
+  document.getElementById('apo-importe').value = '';
+  document.getElementById('apo-nota').value = '';
+  renderAhorro();
+}
+
+function pagoMensual(capital, tasaMensual, meses) {
+  // Fórmula de amortización
+  if (tasaMensual === 0) return capital / meses;
+  const r = tasaMensual / 100;
+  return capital * r * Math.pow(1+r, meses) / (Math.pow(1+r, meses) - 1);
+}
+
+async function registrarPrestamo() {
+  const socioId = document.getElementById('pre-socio').value;
+  const fecha   = document.getElementById('pre-fecha').value;
+  const capital = parseFloat(document.getElementById('pre-capital').value);
+  const interes = parseFloat(document.getElementById('pre-interes').value);
+  const plazo   = parseInt(document.getElementById('pre-plazo').value);
+  if (!socioId || !fecha || !capital || capital <= 0 || !plazo) { alert('Completa todos los campos.'); return; }
+  const pago = pagoMensual(capital, interes, plazo);
+  const pre = { id: uid(), socioId, fecha, capital, interes, plazo, pagoMensual: pago };
+  prestamos.push(pre);
+  mostrarCargando(true);
+  await save('prestamos', pre);
+  mostrarCargando(false);
+  document.getElementById('pre-capital').value = '';
+  renderAhorro();
+}
+
+function abrirPago(preId) {
+  pagoTarget = preId;
+  const pre = prestamos.find(p => p.id === preId);
+  const socio = socios.find(s => s.id === pre.socioId);
+  const pagado = pagosPre.filter(p => p.preId === preId).reduce((s,p) => s + p.importe, 0);
+  const total  = pre.pagoMensual * pre.plazo;
+  document.getElementById('pago-info').innerHTML = `
+    <strong>${socio?.nombre}</strong> — Capital: ${fmt(pre.capital)} | Pago mensual: ${fmt(pre.pagoMensual)}<br>
+    Pagado: ${fmt(pagado)} de ${fmt(total)} | Pendiente: ${fmt(Math.max(0, total - pagado))}
+  `;
+  document.getElementById('pago-fecha').value = today();
+  document.getElementById('pago-importe').value = pre.pagoMensual.toFixed(2);
+  document.getElementById('pago-nota').value = '';
+  openModal('modal-pago');
+}
+
+async function guardarPago() {
+  const fecha   = document.getElementById('pago-fecha').value;
+  const importe = parseFloat(document.getElementById('pago-importe').value);
+  const nota    = document.getElementById('pago-nota').value.trim();
+  if (!fecha || !importe || importe <= 0) { alert('Completa fecha e importe.'); return; }
+  const pg = { id: uid(), preId: pagoTarget, fecha, importe, nota };
+  pagosPre.push(pg);
+  mostrarCargando(true);
+  await save('pagosPre', pg);
+  mostrarCargando(false);
+  closeModal('modal-pago');
+  renderAhorro();
+}
+
+function renderAhorro() {
+  // Socios selects
+  ['apo-socio','pre-socio','estado-socio'].forEach(id => {
+    const sel = document.getElementById(id);
+    const prev = sel.value;
+    sel.innerHTML = id === 'estado-socio' ? '<option value="">— Selecciona socio —</option>' : '';
+    socios.forEach(s => {
+      const o = document.createElement('option');
+      o.value = s.id; o.textContent = s.nombre;
+      if (s.id === prev) o.selected = true;
+      sel.appendChild(o);
+    });
+  });
+
+  // Tabla socios
+  const sociosTbody = document.getElementById('socios-tbody');
+  const sociosEmpty = document.getElementById('socios-empty');
+  sociosTbody.innerHTML = '';
+  sociosEmpty.style.display = socios.length ? 'none' : 'block';
+
+  let totalAho = 0, totalPre = 0, totalPendiente = 0;
+
+  socios.forEach(s => {
+    const apo  = aportaciones.filter(a => a.socioId === s.id).reduce((t,a) => t + a.importe, 0);
+    const pres = prestamos.filter(p => p.socioId === s.id);
+    const preTotal = pres.reduce((t,p) => t + p.capital, 0);
+    const pagT = pres.reduce((t,p) => {
+      return t + pagosPre.filter(pg => pg.preId === p.id).reduce((s2,pg) => s2 + pg.importe, 0);
+    }, 0);
+    const preTotal2 = pres.reduce((t,p) => t + p.pagoMensual * p.plazo, 0);
+    const pendiente = Math.max(0, preTotal2 - pagT);
+    totalAho += apo;
+    totalPre += preTotal;
+    totalPendiente += pendiente;
+
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><strong>${s.nombre}</strong>${s.nota ? `<br><small style="color:var(--ink-soft)">${s.nota}</small>` : ''}</td>
+      <td class="mono" style="text-align:right;color:var(--teal)">${fmt(apo)}</td>
+      <td class="mono" style="text-align:right;color:var(--gold)">${fmt(preTotal)}</td>
+      <td class="mono" style="text-align:right">${fmt(apo - preTotal)}</td>
+      <td><button class="btn btn-ghost btn-sm" onclick="verEstado('${s.id}')">Ver cuenta</button></td>
+    `;
+    sociosTbody.appendChild(tr);
+  });
+
+  document.getElementById('ah-total-aho').textContent  = fmt(totalAho);
+  document.getElementById('ah-total-pre').textContent  = fmt(totalPre);
+  document.getElementById('ah-num-socios').textContent = socios.length;
+  document.getElementById('ah-por-cobrar').textContent = fmt(totalPendiente);
+
+  // Tabla préstamos
+  const preTbody = document.getElementById('prestamos-tbody');
+  const preEmpty = document.getElementById('prestamos-empty');
+  preTbody.innerHTML = '';
+  preEmpty.style.display = prestamos.length ? 'none' : 'block';
+
+  prestamos.forEach(p => {
+    const socio   = socios.find(s => s.id === p.socioId);
+    const pagado  = pagosPre.filter(pg => pg.preId === p.id).reduce((s,pg) => s + pg.importe, 0);
+    const total   = p.pagoMensual * p.plazo;
+    const pendiente = Math.max(0, total - pagado);
+    const liquidado = pendiente <= 0.01;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${socio?.nombre || '—'}</td>
+      <td>${p.fecha}</td>
+      <td class="mono" style="text-align:right">${fmt(p.capital)}</td>
+      <td class="mono" style="text-align:right">${p.interes}%</td>
+      <td class="mono" style="text-align:right">${p.plazo} m</td>
+      <td class="mono" style="text-align:right">${fmt(p.pagoMensual)}</td>
+      <td class="mono" style="text-align:right;color:var(--teal)">${fmt(pagado)}</td>
+      <td class="mono" style="text-align:right;color:var(--red)">${fmt(pendiente)}</td>
+      <td><span class="badge ${liquidado ? 'badge-green' : 'badge-gold'}">${liquidado ? 'Liquidado' : 'Activo'}</span></td>
+      <td>${liquidado ? '' : `<button class="btn btn-gold btn-sm" onclick="abrirPago('${p.id}')">Pago</button>`}</td>
+    `;
+    preTbody.appendChild(tr);
+  });
+
+  renderEstado();
+}
+
+function verEstado(socioId) {
+  document.getElementById('estado-socio').value = socioId;
+  renderEstado();
+}
+
+function renderEstado() {
+  const socioId = document.getElementById('estado-socio').value;
+  const cont = document.getElementById('estado-content');
+  if (!socioId) { cont.innerHTML = '<p style="color:var(--ink-soft);text-align:center;padding:20px">Selecciona un socio para ver su estado de cuenta.</p>'; return; }
+  const socio = socios.find(s => s.id === socioId);
+  if (!socio) return;
+
+  const apoS = aportaciones.filter(a => a.socioId === socioId).sort((a,b)=>a.fecha.localeCompare(b.fecha));
+  const preS = prestamos.filter(p => p.socioId === socioId);
+
+  const totalApo = apoS.reduce((t,a) => t + a.importe, 0);
+  const totalPreCap = preS.reduce((t,p) => t + p.capital, 0);
+  const totalPagado = preS.reduce((t,p) => t + pagosPre.filter(pg => pg.preId === p.id).reduce((s,pg) => s + pg.importe, 0), 0);
+  const totalPreTotal = preS.reduce((t,p) => t + p.pagoMensual * p.plazo, 0);
+  const pendiente = Math.max(0, totalPreTotal - totalPagado);
+
+  let html = `
+    <div class="estado-box">
+      <div class="estado-header">
+        <div class="name">${socio.nombre}</div>
+        <div style="font-size:12px;opacity:.7">${socio.tel || ''} ${socio.nota ? '· ' + socio.nota : ''}</div>
+      </div>
+      <div class="estado-body">
+        <div class="estado-row"><span class="key">Total aportado</span><span class="val" style="color:var(--teal)">${fmt(totalApo)}</span></div>
+        <div class="estado-row"><span class="key">Préstamos otorgados</span><span class="val">${fmt(totalPreCap)}</span></div>
+        <div class="estado-row"><span class="key">Total pagado (capital + interés)</span><span class="val" style="color:var(--teal)">${fmt(totalPagado)}</span></div>
+        <div class="estado-row"><span class="key">Saldo pendiente</span><span class="val" style="color:var(--red)">${fmt(pendiente)}</span></div>
+      </div>
+    </div>`;
+
+  if (apoS.length) {
+    html += `<div style="margin-top:16px">
+      <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--ink-soft);margin-bottom:8px">Historial de aportaciones</div>
+      <div class="tbl-wrap"><table><thead><tr><th>Fecha</th><th>Nota</th><th style="text-align:right">Importe</th></tr></thead><tbody>`;
+    apoS.forEach(a => {
+      html += `<tr><td>${a.fecha}</td><td>${a.nota||'—'}</td><td class="mono" style="text-align:right;color:var(--teal)">${fmt(a.importe)}</td></tr>`;
+    });
+    html += `</tbody></table></div></div>`;
+  }
+
+  preS.forEach(p => {
+    const pagos = pagosPre.filter(pg => pg.preId === p.id).sort((a,b)=>a.fecha.localeCompare(b.fecha));
+    const pagadoP = pagos.reduce((s,pg) => s + pg.importe, 0);
+    const totalP  = p.pagoMensual * p.plazo;
+    html += `<div style="margin-top:16px">
+      <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--ink-soft);margin-bottom:8px">
+        Préstamo — ${p.fecha} | ${fmt(p.capital)} a ${p.interes}% por ${p.plazo} meses
+      </div>
+      <div class="estado-box">
+        <div class="estado-body">
+          <div class="estado-row"><span class="key">Pago mensual</span><span class="val">${fmt(p.pagoMensual)}</span></div>
+          <div class="estado-row"><span class="key">Total a pagar</span><span class="val">${fmt(totalP)}</span></div>
+          <div class="estado-row"><span class="key">Pagado</span><span class="val" style="color:var(--teal)">${fmt(pagadoP)}</span></div>
+          <div class="estado-row"><span class="key">Pendiente</span><span class="val" style="color:var(--red)">${fmt(Math.max(0, totalP - pagadoP))}</span></div>
+        </div>
+      </div>`;
+    if (pagos.length) {
+      html += `<div class="tbl-wrap" style="margin-top:8px"><table><thead><tr><th>Fecha</th><th>Nota</th><th style="text-align:right">Importe</th></tr></thead><tbody>`;
+      pagos.forEach(pg => {
+        html += `<tr><td>${pg.fecha}</td><td>${pg.nota||'—'}</td><td class="mono" style="text-align:right;color:var(--teal)">${fmt(pg.importe)}</td></tr>`;
+      });
+      html += `</tbody></table></div>`;
+    }
+    html += `</div>`;
+  });
+
+  cont.innerHTML = html;
+}
+
+// ══════════════════════════════════════════
+//  EXPORTAR EXCEL (CSV)
+// ══════════════════════════════════════════
+function exportarCajaExcel() {
+  let csv = 'Fecha,Tipo,Categoría,Concepto,Importe\n';
+  cajaMov.sort((a,b)=>a.fecha.localeCompare(b.fecha)).forEach(m => {
+    csv += `${m.fecha},${m.tipo},${m.cat},"${m.concepto||''}",${m.importe}\n`;
+  });
+  descargarCSV(csv, 'caja-efectivo.csv');
+}
+
+function exportarAhorroExcel() {
+  let csv = 'Tipo,Socio,Fecha,Capital/Importe,Interés%,Plazo,PagoMensual,Nota\n';
+  aportaciones.forEach(a => {
+    const s = socios.find(x=>x.id===a.socioId);
+    csv += `Aportación,"${s?.nombre||''}",${a.fecha},${a.importe},,,,${a.nota||''}\n`;
+  });
+  prestamos.forEach(p => {
+    const s = socios.find(x=>x.id===p.socioId);
+    csv += `Préstamo,"${s?.nombre||''}",${p.fecha},${p.capital},${p.interes},${p.plazo},${p.pagoMensual.toFixed(2)},\n`;
+    pagosPre.filter(pg=>pg.preId===p.id).forEach(pg => {
+      csv += `Pago,"${s?.nombre||''}",${pg.fecha},${pg.importe},,,,"${pg.nota||''}"\n`;
+    });
+  });
+  descargarCSV(csv, 'caja-ahorro.csv');
+}
+
+function descargarCSV(csv, nombre) {
+  const bom  = '\uFEFF';
+  const blob = new Blob([bom + csv], { type: 'text/csv;charset=utf-8;' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href = url; a.download = nombre; a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ══════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════
+async function init() {
+  mostrarCargando(true);
+  await cargarDatos();
+  mostrarCargando(false);
+  // Actualizar estado de conexión
+  const st = document.getElementById('conn-status');
+  if (SHEETS_URL) {
+    st.textContent = '🟢 Conectado a Google Sheets';
+    st.style.color = 'var(--teal)';
+    document.getElementById('config-url').value = SHEETS_URL;
+  } else {
+    st.textContent = '⚪ Sin conectar (guardando local)';
+    st.style.color = 'var(--ink-soft)';
+  }
+  renderCaja();
+  renderAhorro();
+}
+init();
+</script>
+
+<!-- ══ MODAL: CONFIGURAR GOOGLE SHEETS ══ -->
+<div class="modal-overlay" id="modal-config">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">⚙ Conectar a Google Sheets</div>
+      <button class="close-btn" onclick="closeModal('modal-config')">×</button>
+    </div>
+    <div style="background:var(--teal-lt);border-radius:8px;padding:12px 14px;margin-bottom:16px;font-size:13px;color:var(--teal)">
+      <strong>Estado:</strong> <span id="conn-status-modal"></span>
+    </div>
+    <div class="form-group" style="margin-bottom:14px">
+      <label>URL del Apps Script</label>
+      <input type="text" id="config-url" placeholder="https://script.google.com/macros/s/.../exec" style="font-size:12px">
+      <p style="font-size:11px;color:var(--ink-soft);margin-top:5px">Sigue las instrucciones del archivo <strong>INSTRUCCIONES.txt</strong> para obtener esta URL.</p>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap">
+      <button class="btn btn-ghost" onclick="limpiarURL()">Desconectar</button>
+      <button class="btn btn-ghost" onclick="closeModal('modal-config')">Cancelar</button>
+      <button class="btn btn-teal" onclick="guardarURL()">Conectar y cargar datos</button>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
